@@ -14,3 +14,8 @@ Start order:
 ensure node7-inventory-shell
 ensure node7-inventory
 ```
+
+
+## 4.1.3 image stability fix
+
+Unchanged inventory slots are reconciled in place so moving one item does not reload every item image. Successful cross-resource image sources are remembered and reused.

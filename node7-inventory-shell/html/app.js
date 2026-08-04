@@ -37,6 +37,8 @@ const categories = [
 
 const ownResource = () => typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'node7-inventory-shell';
 
+const successfulImageSources = new Map();
+
 async function postOwn(endpoint,payload={}) {
     try {
         const response = await fetch(`https://${ownResource()}/${endpoint}`, {
@@ -144,21 +146,73 @@ function categorize(item) {
     return explicit || 'all';
 }
 
+function itemImageKey(item) {
+    return String(item?.image || item?.imageUrl || item?.icon || '').trim();
+}
+
 function itemImageCandidates(item) {
-    const raw = String(item?.image || item?.imageUrl || item?.icon || '').trim();
+    const raw = itemImageKey(item);
     if (!raw) return [];
     if (/^(https?:|nui:|data:)/i.test(raw)) return [raw];
 
     const filename = raw.replace(/^html\/images\//i,'').replace(/^images\//i,'').replace(/^\/+/,'');
     const encoded = filename.split('/').map(encodeURIComponent).join('/');
     const configured = String(state.payload.imageBase || '').trim();
+    const remembered = successfulImageSources.get(raw) || '';
     const candidates = [
+        remembered,
         configured ? configured.replace(/\/?$/,'/') + encoded : '',
         `https://cfx-nui-node7-inventory/html/images/${encoded}`,
         `nui://node7-inventory/html/images/${encoded}`
     ].filter(Boolean);
 
     return [...new Set(candidates)];
+}
+
+function attachItemImage(container,item,className='') {
+    const candidates = itemImageCandidates(item);
+    if (!candidates.length) return false;
+
+    const imageKey = itemImageKey(item);
+    const img = document.createElement('img');
+    let imageIndex = 0;
+    let finished = false;
+
+    if (className) img.className = className;
+    img.alt = '';
+    img.draggable = false;
+    img.decoding = 'async';
+
+    const tryCandidate = () => {
+        if (finished || imageIndex >= candidates.length) return;
+        img.src = candidates[imageIndex];
+    };
+
+    img.onload = () => {
+        finished = true;
+        if (imageKey) successfulImageSources.set(imageKey,candidates[imageIndex]);
+    };
+
+    img.onerror = () => {
+        if (finished) return;
+        imageIndex += 1;
+        if (imageIndex < candidates.length) {
+            tryCandidate();
+            return;
+        }
+        finished = true;
+        img.remove();
+        if (!container.querySelector('.fallback-icon')) {
+            const fallback = document.createElement('span');
+            fallback.className = 'fallback-icon';
+            fallback.textContent = '◇';
+            container.appendChild(fallback);
+        }
+    };
+
+    container.appendChild(img);
+    tryCandidate();
+    return true;
 }
 
 function itemImage(item) {
@@ -273,14 +327,7 @@ function createDragGhost(drag) {
     const ghost = document.createElement('div');
     ghost.className = 'inventory-drag-ghost';
 
-    const src = itemImage(drag.item);
-    if (src) {
-        const image = document.createElement('img');
-        image.src = src;
-        image.alt = '';
-        image.onerror = () => image.remove();
-        ghost.appendChild(image);
-    }
+    attachItemImage(ghost,drag.item);
 
     const label = document.createElement('span');
     label.textContent = drag.item.label || drag.item.name || 'Item';
@@ -385,27 +432,7 @@ function createSlot(pane,slotIndex,item) {
 
     if (!item) return button;
 
-    const imageCandidates=itemImageCandidates(item);
-    if (imageCandidates.length) {
-        const img=document.createElement('img');
-        let imageIndex=0;
-        img.src=imageCandidates[imageIndex];
-        img.alt='';
-        img.draggable=false;
-        img.onerror=()=>{
-            imageIndex += 1;
-            if (imageIndex < imageCandidates.length) {
-                img.src=imageCandidates[imageIndex];
-                return;
-            }
-            img.remove();
-            const fallback=document.createElement('span');
-            fallback.className='fallback-icon';
-            fallback.textContent='◇';
-            button.appendChild(fallback);
-        };
-        button.appendChild(img);
-    } else {
+    if (!attachItemImage(button,item)) {
         const fallback=document.createElement('span');
         fallback.className='fallback-icon';
         fallback.textContent='◇';
@@ -470,13 +497,41 @@ function createSlot(pane,slotIndex,item) {
     return button;
 }
 
+function slotRenderKey(pane,slot,item) {
+    if (!item) return `${pane}:${slot}:empty`;
+    const info = item.info && typeof item.info === 'object' ? item.info : {};
+    return [
+        pane,slot,item.name||'',item.label||'',itemImageKey(item),
+        number(item.amount,1),number(item.weight,0),item.unique===true?'1':'0',
+        info.quality??'',info.durability??'',info.serial??'',
+        state.mode==='shop'&&pane==='other' ? (item.price??item.value??info.price??'') : ''
+    ].join('|');
+}
+
 function renderGrid(target,pane,items,slots) {
-    target.replaceChildren();
     const max=Math.max(1,Math.floor(number(slots,30)));
+
     for(let slot=1;slot<=max;slot++) {
-        const item=items[slot];
-        target.appendChild(createSlot(pane,slot,item&&filtered(item)?item:null));
+        const rawItem=items[slot];
+        const item=rawItem&&filtered(rawItem)?rawItem:null;
+        const key=slotRenderKey(pane,slot,item);
+        const existing=target.children[slot-1];
+
+        if (!existing) {
+            const created=createSlot(pane,slot,item);
+            created.dataset.renderKey=key;
+            target.appendChild(created);
+        } else if (existing.dataset.renderKey!==key) {
+            const created=createSlot(pane,slot,item);
+            created.dataset.renderKey=key;
+            existing.replaceWith(created);
+        } else {
+            existing.classList.toggle('selected',state.selected?.slot===slot&&state.selectedSource===pane);
+        }
     }
+
+    while(target.children.length>max) target.lastElementChild.remove();
+
     const count=Object.values(items).filter(Boolean).length;
     $(pane==='player'?'primaryCount':'secondaryCount').textContent=`${count} / ${max}`;
 }
@@ -550,7 +605,7 @@ function renderHotbar(target=hotbar,items=state.hotbarItems) {
         const slot=document.createElement('div');slot.className='hotbar-slot';slot.dataset.slot=String(i);
         const num=document.createElement('small');num.textContent=String(i);slot.appendChild(num);
         if(item){
-            const src=itemImage(item);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.onerror=()=>img.remove();slot.appendChild(img);}
+            attachItemImage(slot,item);
             const amount=document.createElement('span');amount.textContent=`×${Math.max(1,number(item.amount,1))}`;slot.appendChild(amount);
         }
         target.appendChild(slot);

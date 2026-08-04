@@ -6,7 +6,7 @@ rdr3_warning 'I acknowledge that this is a prerelease build of RedM, and I am aw
 name 'node7-inventory-shell'
 author 'NODE7 Development Studios'
 description 'Passive standalone NUI shell for node7-inventory.'
-version '4.2.0'
+version '4.2.1'
 
 lua54 'yes'
 
