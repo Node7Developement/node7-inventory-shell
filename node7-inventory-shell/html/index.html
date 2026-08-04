@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" style="background:transparent!important;background-color:transparent!important;">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>NODE7 Inventory Shell</title>
+    <link rel="stylesheet" href="style.css?v=4.2.0">
+</head>
+<body style="background:transparent!important;background-color:transparent!important;">
+<div id="app" class="app is-hidden" aria-hidden="true">
+    <section id="shell" class="shell mode-player">
+        <header class="topbar panel">
+            <div class="brand">
+                <span class="brand-mark">N7</span>
+                <div><b>NODE7</b><small>INVENTORY SHELL</small></div>
+            </div>
+            <div class="title-block">
+                <span id="modeLabel">PLAYER INVENTORY</span>
+                <small id="playerLabel">SATCHEL</small>
+            </div>
+            <div class="weight-block">
+                <span id="weightText">0.0 / 0.0 KG</span>
+                <div class="meter"><i id="weightFill"></i></div>
+            </div>
+            <button id="closeButton" class="close-button" type="button" aria-label="Close">×</button>
+        </header>
+
+        <main class="workspace">
+            <aside class="panel radial-panel">
+                <div class="panel-heading"><span>Categories</span><small id="categoryCount">0 items</small></div>
+                <div id="radial" class="radial"></div>
+                <label class="search-box"><span>⌕</span><input id="searchInput" type="text" placeholder="Search inventory"></label>
+                <div id="profileCard" class="profile-card">
+                    <span class="profile-mark">N7</span>
+                    <div><b id="profileName">Player</b><small id="profileInfo">Inventory owner</small></div>
+                </div>
+            </aside>
+
+            <section class="inventory-workspace">
+                <article id="primaryPane" class="panel inventory-pane">
+                    <div class="panel-heading">
+                        <div><span id="primaryTitle">Player Inventory</span><small id="primarySubtitle">Satchel contents</small></div>
+                        <small id="primaryCount">0 / 0</small>
+                    </div>
+                    <div id="primaryGrid" class="slot-grid" data-pane="player"></div>
+                </article>
+
+                <article id="secondaryPane" class="panel inventory-pane is-hidden">
+                    <div class="panel-heading">
+                        <div><span id="secondaryTitle">Storage</span><small id="secondarySubtitle">Transfer inventory</small></div>
+                        <small id="secondaryCount">0 / 0</small>
+                    </div>
+                    <div id="secondaryGrid" class="slot-grid" data-pane="other"></div>
+                </article>
+            </section>
+
+            <aside class="panel details-panel">
+                <div class="panel-heading"><span>Selected Item</span><small id="selectedSource">No selection</small></div>
+                <div id="emptyDetails" class="empty-details">
+                    <span>◇</span>
+                    <b>Select an item</b>
+                    <small>Item information and available actions appear here.</small>
+                </div>
+                <div id="itemDetails" class="item-details is-hidden">
+                    <div class="item-visual">
+                        <img id="detailImage" alt="">
+                        <span id="detailFallback">◇</span>
+                    </div>
+                    <div class="item-copy">
+                        <small id="detailCategory">ITEM</small>
+                        <h2 id="detailName">Item</h2>
+                        <p id="detailDescription">No description.</p>
+                    </div>
+                    <div class="stat-grid">
+                        <div><small>Quantity</small><b id="detailAmount">0</b></div>
+                        <div><small>Weight</small><b id="detailWeight">0.0 kg</b></div>
+                        <div><small>Condition</small><b id="detailCondition">—</b></div>
+                        <div><small>Value</small><b id="detailValue">—</b></div>
+                    </div>
+                    <div id="metadataList" class="metadata-list"></div>
+                    <div class="quantity-control">
+                        <button id="quantityMinus" type="button">−</button>
+                        <input id="quantityInput" type="number" min="1" value="1">
+                        <button id="quantityPlus" type="button">+</button>
+                        <button id="quantityHalf" type="button">HALF</button>
+                        <button id="quantityMax" type="button">MAX</button>
+                    </div>
+                    <div id="actionButtons" class="action-grid">
+                        <button data-action="use" type="button">Use</button>
+                        <button data-action="give" type="button">Give</button>
+                        <button data-action="drop" type="button">Drop</button>
+                        <button data-action="transfer" type="button">Transfer</button>
+                        <button data-action="trade" type="button">Offer</button>
+                        <button data-action="purchase" type="button">Purchase</button>
+                    </div>
+                </div>
+
+                <section id="tradePanel" class="trade-panel is-hidden">
+                    <div class="trade-column">
+                        <div><b>Your Offer</b><small id="myTradeState">Not accepted</small></div>
+                        <div id="myOffer" class="offer-grid"></div>
+                    </div>
+                    <div class="trade-column">
+                        <div><b id="partnerName">Their Offer</b><small id="theirTradeState">Not accepted</small></div>
+                        <div id="theirOffer" class="offer-grid"></div>
+                    </div>
+                    <div class="trade-actions">
+                        <button id="acceptTrade" type="button">Accept Trade</button>
+                        <button id="cancelTrade" type="button">Cancel Trade</button>
+                    </div>
+                </section>
+            </aside>
+        </main>
+
+        <footer class="bottom-bar panel">
+            <div><b>HOTBAR</b><small>Slots 1–5</small></div>
+            <div id="hotbar" class="hotbar"></div>
+            <div class="hints"><span><kbd>ESC</kbd> Close</span><span><kbd>Hold + Drag</kbd> Carry / Transfer</span><span><kbd>Right-click</kbd> Quick move</span><span><kbd>Double-click</kbd> Use</span></div>
+        </footer>
+    </section>
+</div>
+
+<div id="hotbarOnly" class="hotbar-only is-hidden" aria-hidden="true"></div>
+<div id="itemBox" class="item-box is-hidden" aria-hidden="true"></div>
+
+<script src="app.js?v=4.2.0"></script>
+</body>
+</html>

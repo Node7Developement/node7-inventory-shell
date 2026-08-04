@@ -1,0 +1,19 @@
+$engine: 3
+$onesync: on
+name: NODE7 Inventory Shell
+version: 4.0.0
+author: NODE7 Development Studios
+description: Standalone shell-only inventory interface for future integration.
+
+tasks:
+  - action: ensure_dir
+    path: ./resources/[node7]
+  - action: copy_path
+    src: ./node7-inventory-shell
+    dest: ./resources/[node7]/node7-inventory-shell
+  - action: write_file
+    file: ./server.cfg
+    append: true
+    data: |
+      exec @node7-inventory-shell/permissions.cfg
+      ensure node7-inventory-shell
